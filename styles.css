@@ -549,6 +549,12 @@ body {
   line-height: 1.2;
 }
 
+.letter-wish-only {
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  line-height: 1.35;
+  padding: 10px 6px;
+}
+
 .letter-divider {
   display: flex;
   align-items: center;

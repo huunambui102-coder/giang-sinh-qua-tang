@@ -284,28 +284,19 @@
 
       ctx.fillStyle = "#991b1b";
       ctx.font = "italic bold 38px Georgia, serif";
-      ctx.fillText("Chúc Em Giáng Sinh", 256, 230);
-      ctx.fillText("Vui Vẻ!", 256, 282);
+      ctx.fillText("Chúc em Giáng Sinh", 256, 268);
+      ctx.fillText("vui vẻ, anh yêu em", 256, 326);
 
       ctx.strokeStyle = "#d97706";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(116, 322);
-      ctx.lineTo(396, 322);
+      ctx.moveTo(116, 382);
+      ctx.lineTo(396, 382);
       ctx.stroke();
-
-      ctx.fillStyle = "#991b1b";
-      ctx.font = "bold 30px Georgia, serif";
-      ctx.fillText("Anh yêu em ❤️", 256, 382);
-
-      ctx.fillStyle = "#4b2e1b";
-      ctx.font = "24px Georgia, serif";
-      ctx.fillText("238 khoảnh khắc", 256, 434);
-      ctx.fillText("đáng nhớ bên nhau", 256, 472);
 
       ctx.fillStyle = "#b91c1c";
       ctx.font = "bold 26px sans-serif";
-      ctx.fillText("💌 Chạm để đọc thư 💌", 256, 575);
+      ctx.fillText("💌 Chạm để đọc thư 💌", 256, 540);
 
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
