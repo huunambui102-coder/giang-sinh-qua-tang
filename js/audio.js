@@ -186,6 +186,12 @@
     }
 
     ensureContext() {
+      try {
+        if ("audioSession" in navigator) {
+          navigator.audioSession.type = "playback";
+        }
+      } catch (_) {}
+
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
@@ -213,7 +219,7 @@
 
         this.noiseBuffer = this.createNoiseBuffer(1.5);
       }
-      if (this.ctx.state === "suspended") {
+      if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
         this.ctx.resume().catch(() => {});
       }
       return this.ctx;

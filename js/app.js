@@ -212,6 +212,11 @@
     audio.onTrackChange = updateMusicUI;
     updateMusicUI(audio.getCurrentTrack(), audio.isPlaying);
     window.addEventListener("resize", () => updateMusicUI(audio.getCurrentTrack(), audio.isPlaying));
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && audio.isPlaying && audio.ctx && audio.ctx.state !== "running") {
+        audio.ctx.resume().catch(() => {});
+      }
+    });
   }
 
   function updateDiscoveryStats() {

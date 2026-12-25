@@ -33,7 +33,17 @@ body {
   font-family: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+button,
+.unbox-card,
+.opened-dock,
+.letter-paper,
+.gallery-sheet {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
 }
 
 #scene-canvas {
@@ -876,10 +886,15 @@ body {
   }
 
   .brand-pill {
-    padding: 7px 11px;
+    padding: 8px 12px;
     gap: 8px;
     min-width: 0;
     flex: 1 1 auto;
+  }
+
+  .top-hud {
+    padding-left: 2px;
+    padding-right: 2px;
   }
 
   .brand-icon {
