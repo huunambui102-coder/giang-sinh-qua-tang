@@ -1,6 +1,7 @@
 // Main Application Controller: Blind-Bag Stages, Snow Overlay, Music, Letter & 238-Photo Gallery
 (function () {
   const photos = window.CHRISTMAS_PHOTOS || [];
+  const wishes = window.CHRISTMAS_WISHES || ["Anh yêu em"];
   const audio = window.ChristmasAudio;
 
   // DOM References
@@ -32,6 +33,12 @@
 
   // Modals
   const letterModal = document.getElementById("letter-modal");
+  const wishBadge = document.getElementById("wish-badge");
+  const letterHeading = document.getElementById("letter-heading");
+  const wishesCountEl = document.getElementById("wishes-count");
+  const btnPrevWish = document.getElementById("btn-prev-wish");
+  const btnRandomWish = document.getElementById("btn-random-wish");
+  const btnNextWish = document.getElementById("btn-next-wish");
   const btnCloseLetter = document.getElementById("btn-close-letter");
   const btnLetterDraw = document.getElementById("btn-letter-draw");
   const btnLetterExplore = document.getElementById("btn-letter-explore");
@@ -58,9 +65,9 @@
   let userMutedMusic = false;
   let snowMode = "heavy"; // 'heavy' | 'gentle' | 'off'
   let currentPhotoIdx = 0;
+  let currentWishIdx = 0;
   let slideshowTimer = null;
   let toastTimer = null;
-  let autoLetterTimer = null;
   let galleryBuilt = false;
   const discoveredSet = new Set();
 
@@ -91,9 +98,9 @@
       toast: "🔥 Hộp quà rung mạnh rồi — Nhấn đúp lần cuối để BUNG QUÀ!"
     },
     {
-      badge: "🎄 ĐÃ MỞ HỘP QUÀ!",
-      title: "Chúc Mừng Giáng Sinh!",
-      toast: "🎉 BUNG TÚI MÙ! 238 kỷ niệm & lá thư Giáng Sinh đã xuất hiện!"
+      badge: "🎄 CÂY THÔNG ĐÃ MỌC LÊN!",
+      title: "Chúc em Giáng Sinh an lành!",
+      toast: "🎄 Cây thông Noel mang 238 ảnh & 18 tờ giấy lời chúc đã xuất hiện!"
     }
   ];
 
@@ -244,18 +251,34 @@
     } else {
       unboxHud.classList.add("hidden");
       openedDock.classList.remove("hidden");
-      albumSubtitle.textContent = `✨ Đã mở hộp quà! Chạm vào ảnh bay hoặc lá thư`;
+      albumSubtitle.textContent = `🎄 Chạm vào ảnh hoặc từng tờ giấy lời chúc trên cây!`;
     }
   }
 
   // ---------- Modals ----------
-  function openLetterModal() {
-    clearTimeout(autoLetterTimer);
+  function openWishModal(idx = currentWishIdx) {
+    if (!wishes.length) return;
+    currentWishIdx = ((idx % wishes.length) + wishes.length) % wishes.length;
+    wishBadge.textContent = `💌 Tờ giấy lời chúc #${currentWishIdx + 1} / ${wishes.length}`;
+    letterHeading.textContent = wishes[currentWishIdx];
+
     stopSlideshow();
     photoModal.classList.add("hidden");
     galleryModal.classList.add("hidden");
     letterModal.classList.remove("hidden");
     if (audio) audio.playPaperOpen();
+  }
+
+  function drawRandomWish() {
+    if (wishes.length <= 1) {
+      openWishModal(0);
+      return;
+    }
+    let next = currentWishIdx;
+    while (next === currentWishIdx) {
+      next = Math.floor(Math.random() * wishes.length);
+    }
+    openWishModal(next);
   }
 
   function closeLetterModal() {
@@ -390,17 +413,10 @@
         if (audio) audio.playStagePop(stage);
       } else if (stage === maxStages) {
         if (audio) audio.playGrandOpen();
-        // Gently open the Merry Christmas wish paper after letting the user watch the 3D explosion
-        clearTimeout(autoLetterTimer);
-        autoLetterTimer = setTimeout(() => {
-          if (scene3D.stage === maxStages && photoModal.classList.contains("hidden") && galleryModal.classList.contains("hidden")) {
-            openLetterModal();
-          }
-        }, 1850);
       }
     },
-    onLetterClick: () => {
-      openLetterModal();
+    onWishClick: (idx) => {
+      openWishModal(idx);
     },
     onPhotoClick: (idx) => {
       if (audio) audio.playMysteryDraw();
@@ -433,10 +449,9 @@
   });
 
   btnDrawBlind.addEventListener("click", drawRandomBlindPhoto);
-  btnOpenLetter.addEventListener("click", openLetterModal);
+  btnOpenLetter.addEventListener("click", () => openWishModal(currentWishIdx));
   btnOpenGallery.addEventListener("click", openGalleryModal);
   btnRewrap.addEventListener("click", () => {
-    clearTimeout(autoLetterTimer);
     closeLetterModal();
     closePhotoModal();
     closeGalleryModal();
@@ -444,6 +459,9 @@
     showToast("🎀 Đã gói quà lại! Nhấn đúp nhiều lần để mở túi mù nhé!");
   });
 
+  btnPrevWish.addEventListener("click", () => openWishModal(currentWishIdx - 1));
+  btnRandomWish.addEventListener("click", drawRandomWish);
+  btnNextWish.addEventListener("click", () => openWishModal(currentWishIdx + 1));
   btnCloseLetter.addEventListener("click", closeLetterModal);
   btnLetterDraw.addEventListener("click", drawRandomBlindPhoto);
   btnLetterExplore.addEventListener("click", closeLetterModal);
@@ -467,37 +485,54 @@
     toggleSlideshow();
   });
 
-  // Touch swipe left/right inside Photo Lightbox for mobile
-  let swipeStartX = null;
-  let swipeStartY = null;
-  const polaroidStage = photoModal.querySelector(".polaroid-stage");
-  if (polaroidStage) {
-    polaroidStage.addEventListener(
+  // Shared touch swipe left/right helper for Photo Lightbox & Wish Papers
+  function attachHorizontalSwipe(el, onSwipeLeft, onSwipeRight) {
+    if (!el) return;
+    let startX = null;
+    let startY = null;
+    el.addEventListener(
       "touchstart",
       (e) => {
         if (e.touches.length === 1) {
-          swipeStartX = e.touches[0].clientX;
-          swipeStartY = e.touches[0].clientY;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
         }
       },
       { passive: true }
     );
-    polaroidStage.addEventListener(
+    el.addEventListener(
       "touchend",
       (e) => {
-        if (swipeStartX === null || !e.changedTouches.length) return;
-        const dx = e.changedTouches[0].clientX - swipeStartX;
-        const dy = e.changedTouches[0].clientY - swipeStartY;
-        swipeStartX = null;
-        swipeStartY = null;
+        if (startX === null || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        startX = null;
+        startY = null;
         if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-          stopSlideshow();
-          openPhoto(currentPhotoIdx + (dx < 0 ? 1 : -1), false);
+          if (dx < 0) onSwipeLeft();
+          else onSwipeRight();
         }
       },
       { passive: true }
     );
   }
+
+  attachHorizontalSwipe(
+    photoModal.querySelector(".polaroid-stage"),
+    () => {
+      stopSlideshow();
+      openPhoto(currentPhotoIdx + 1, false);
+    },
+    () => {
+      stopSlideshow();
+      openPhoto(currentPhotoIdx - 1, false);
+    }
+  );
+  attachHorizontalSwipe(
+    letterModal.querySelector(".letter-paper"),
+    () => openWishModal(currentWishIdx + 1),
+    () => openWishModal(currentWishIdx - 1)
+  );
 
   // Backdrop click to close modals
   [letterModal, photoModal, galleryModal].forEach((backdrop) => {
@@ -524,10 +559,14 @@
         stopSlideshow();
         openPhoto(currentPhotoIdx + 1, false);
       }
+    } else if (!letterModal.classList.contains("hidden")) {
+      if (e.key === "ArrowLeft") openWishModal(currentWishIdx - 1);
+      else if (e.key === "ArrowRight") openWishModal(currentWishIdx + 1);
     }
   });
 
   // Initial HUD sync
+  if (wishesCountEl) wishesCountEl.textContent = String(wishes.length);
   updateStageHUD(0, scene3D.maxStages);
   updateDiscoveryStats();
 })();

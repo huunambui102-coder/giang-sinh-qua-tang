@@ -23,12 +23,14 @@
       this.cameraRevealTimer = 0;
 
       this.hoveredCard = null;
-      this.hoveredLetter = false;
+      this.hoveredWish = null;
       this.hoveredBox = false;
       this.photoMeshes = [];
+      this.wishMeshes = [];
       this.atlasTextures = [];
       this.burstParticles = [];
       this.ornamentGlows = [];
+      this.treeFairyLights = [];
 
       // Tap / double-click tracking
       this.pointerDownPos = null;
@@ -45,7 +47,7 @@
       this.buildDecorations();
       this.buildGiantGiftBox();
       this.buildSnowSystem();
-      this.buildPhotoSpiral();
+      this.buildGiftChristmasTree();
       this.bindEvents();
       this.animate();
     }
@@ -253,50 +255,76 @@
       return tex;
     }
 
-    createLetterCardTexture() {
+    createWishPaperTexture(text, index) {
       const c = document.createElement("canvas");
       c.width = 512;
-      c.height = 680;
+      c.height = 340;
       const ctx = c.getContext("2d");
 
-      const grad = ctx.createLinearGradient(0, 0, 512, 680);
-      grad.addColorStop(0, "#fffaf0");
-      grad.addColorStop(1, "#f6e7c8");
+      const grad = ctx.createLinearGradient(0, 0, 512, 340);
+      grad.addColorStop(0, "#fffcf2");
+      grad.addColorStop(1, "#f6e5bf");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 680);
+      ctx.fillRect(0, 0, 512, 340);
 
+      // Gold double border
       ctx.strokeStyle = "#b88424";
       ctx.lineWidth = 8;
-      ctx.strokeRect(20, 20, 472, 640);
-      ctx.strokeStyle = "rgba(184, 132, 36, 0.4)";
+      ctx.strokeRect(12, 12, 488, 316);
+      ctx.strokeStyle = "rgba(184, 132, 36, 0.45)";
       ctx.lineWidth = 2;
-      ctx.strokeRect(32, 32, 448, 616);
+      ctx.strokeRect(22, 22, 468, 296);
 
-      // Red wax seal circle
-      ctx.fillStyle = "#b91c1c";
+      // Top hanging wax dot / ribbon pin
+      ctx.fillStyle = "#c81e2b";
       ctx.beginPath();
-      ctx.arc(256, 118, 42, 0, Math.PI * 2);
+      ctx.arc(256, 42, 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#fde68a";
-      ctx.font = "40px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("🎄", 256, 132);
-
-      ctx.fillStyle = "#991b1b";
-      ctx.font = "italic bold 38px Georgia, serif";
-      ctx.fillText("Chúc em Giáng Sinh", 256, 268);
-      ctx.fillText("vui vẻ, anh yêu em", 256, 326);
-
-      ctx.strokeStyle = "#d97706";
-      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(116, 382);
-      ctx.lineTo(396, 382);
-      ctx.stroke();
+      ctx.arc(256, 42, 5, 0, Math.PI * 2);
+      ctx.fill();
 
-      ctx.fillStyle = "#b91c1c";
-      ctx.font = "bold 26px sans-serif";
-      ctx.fillText("💌 Chạm để đọc thư 💌", 256, 540);
+      // Corner snow accents
+      ctx.fillStyle = "rgba(185, 28, 28, 0.45)";
+      ctx.font = "22px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("❄", 34, 52);
+      ctx.textAlign = "right";
+      ctx.fillText("❄", 478, 52);
+
+      // Auto-wrap Vietnamese wish text neatly centered
+      ctx.fillStyle = "#7f111a";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const fontSize = text.length > 34 ? 32 : text.length > 22 ? 36 : 42;
+      ctx.font = `italic bold ${fontSize}px Georgia, serif`;
+
+      const words = text.split(/\s+/);
+      const lines = [];
+      let line = "";
+      const maxWidth = 424;
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+
+      const lineHeight = fontSize * 1.28;
+      const startY = 176 - ((lines.length - 1) * lineHeight) / 2;
+      lines.forEach((l, i) => {
+        ctx.fillText(l, 256, startY + i * lineHeight);
+      });
+
+      // Tiny footer hint
+      ctx.fillStyle = "#9a5b25";
+      ctx.font = "600 18px sans-serif";
+      ctx.fillText(`Lời chúc #${index + 1} • Chạm để xem`, 256, 294);
 
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
@@ -414,16 +442,16 @@
       this.scene.add(goldRing);
     }
 
-    // ---------- Stylized 3D Christmas Trees ----------
+    // ---------- Distant Background Christmas Trees ----------
     buildChristmasTrees() {
       const treeSpecs = [
-        { x: -7.5, z: -5.8, s: 1.25 },
-        { x: -4.8, z: -8.2, s: 0.95 },
-        { x: 0.4, z: -9.5, s: 1.4 },
-        { x: 5.2, z: -8.0, s: 1.05 },
-        { x: 7.8, z: -5.4, s: 1.3 },
-        { x: -9.8, z: 0.5, s: 0.9 },
-        { x: 9.6, z: 1.2, s: 0.95 }
+        { x: -11.5, z: -9.8, s: 1.15 },
+        { x: -6.8, z: -13.2, s: 0.95 },
+        { x: 0.6, z: -14.5, s: 1.25 },
+        { x: 7.4, z: -12.6, s: 1.0 },
+        { x: 11.6, z: -9.2, s: 1.2 },
+        { x: -13.8, z: -1.5, s: 0.85 },
+        { x: 13.6, z: -1.0, s: 0.9 }
       ];
 
       const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
@@ -780,34 +808,6 @@
         this.bowGroup.add(tail);
       });
 
-      // -------- 3D Greeting Paper Inside Box --------
-      this.letterGroup = new THREE.Group();
-      this.letterGroup.position.set(0, 1.15, 0);
-      this.letterGroup.rotation.order = "YXZ";
-      this.letterGroup.rotation.x = -Math.PI / 2.4;
-      this.giftBodyAnchor.add(this.letterGroup);
-
-      const letterTex = this.createLetterCardTexture();
-      const letterBackMat = new THREE.MeshStandardMaterial({ color: 0xf6e7c8, roughness: 0.65 });
-      const letterFrontMat = new THREE.MeshStandardMaterial({
-        map: letterTex,
-        roughness: 0.45,
-        emissive: 0x3f2a0d,
-        emissiveIntensity: 0.15
-      });
-
-      const letterMesh = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.75, 0.045), [
-        letterBackMat,
-        letterBackMat,
-        letterBackMat,
-        letterBackMat,
-        letterFrontMat,
-        letterFrontMat
-      ]);
-      letterMesh.castShadow = true;
-      this.letterGroup.add(letterMesh);
-      this.letterMesh = letterMesh;
-
       // Invisible slightly padded hitbox around gift box so rapid double-clicks/taps never miss
       const hitSize = this.isMobileDevice ? 4.3 : 3.85;
       const hitProxy = new THREE.Mesh(
@@ -882,11 +882,141 @@
       this.scene.add(this.snowPoints);
     }
 
-    // ---------- 238 Real Photos in a 3D Spiral Vortex ----------
-    buildPhotoSpiral() {
-      this.photoSpiralGroup = new THREE.Group();
-      this.scene.add(this.photoSpiralGroup);
+    // ---------- Emerging 3D Christmas Tree With 238 Photos & Paper Wishes ----------
+    buildGiftChristmasTree() {
+      this.centerTreeGroup = new THREE.Group();
+      this.centerTreeGroup.visible = false;
+      this.centerTreeGroup.scale.setScalar(0.01);
+      this.scene.add(this.centerTreeGroup);
 
+      // Trunk rooted inside the opened gift box
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 3.2, 12), trunkMat);
+      trunk.position.y = 1.7;
+      trunk.castShadow = true;
+      this.centerTreeGroup.add(trunk);
+
+      // Lush evergreen cone tiers starting cleanly above box rim (y = 2.85)
+      const pineMat = new THREE.MeshStandardMaterial({ color: 0x115e35, roughness: 0.78 });
+      const pineLightMat = new THREE.MeshStandardMaterial({ color: 0x157342, roughness: 0.74 });
+      const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
+
+      const tiers = [
+        { r: 3.85, h: 2.0, y: 3.85 },
+        { r: 3.25, h: 1.85, y: 4.85 },
+        { r: 2.66, h: 1.7, y: 5.8 },
+        { r: 2.08, h: 1.5, y: 6.7 },
+        { r: 1.5, h: 1.35, y: 7.55 },
+        { r: 0.95, h: 1.4, y: 8.4 }
+      ];
+
+      tiers.forEach((tier, idx) => {
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(tier.r, tier.h, 24),
+          idx % 2 === 0 ? pineMat : pineLightMat
+        );
+        cone.position.y = tier.y;
+        cone.castShadow = true;
+        cone.receiveShadow = true;
+        this.centerTreeGroup.add(cone);
+
+        const snow = new THREE.Mesh(
+          new THREE.ConeGeometry(tier.r * 0.56, tier.h * 0.32, 24),
+          snowCapMat
+        );
+        snow.position.y = tier.y + tier.h * 0.35;
+        this.centerTreeGroup.add(snow);
+      });
+
+      // Conical helper matching the outer pine silhouette (y in [2.9, 9.1])
+      const coneRadiusAt = (y) => {
+        const u = Math.max(0.06, 1 - (y - 2.85) / 6.25);
+        return 3.85 * u;
+      };
+
+      // Golden spiral tinsel garland wrapping the tree
+      const garlandPts = [];
+      const garlandSteps = 90;
+      for (let i = 0; i <= garlandSteps; i++) {
+        const gt = i / garlandSteps;
+        const gy = 3.0 + gt * 5.85;
+        const gr = coneRadiusAt(gy) + 0.08;
+        const ga = gt * Math.PI * 2 * 5.5;
+        garlandPts.push(new THREE.Vector3(Math.cos(ga) * gr, gy, Math.sin(ga) * gr));
+      }
+      const garlandCurve = new THREE.CatmullRomCurve3(garlandPts);
+      const garlandMat = new THREE.MeshStandardMaterial({
+        color: 0xf4c752,
+        emissive: 0x78350f,
+        emissiveIntensity: 0.35,
+        roughness: 0.28,
+        metalness: 0.85
+      });
+      const garland = new THREE.Mesh(
+        new THREE.TubeGeometry(garlandCurve, 100, 0.045, 7, false),
+        garlandMat
+      );
+      this.centerTreeGroup.add(garland);
+
+      // Glowing 3D Golden Star Topper
+      const starShape = new THREE.Shape();
+      const spikes = 5;
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = i % 2 === 0 ? 0.56 : 0.24;
+        const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
+        const sx = Math.cos(a) * r;
+        const sy = Math.sin(a) * r;
+        if (i === 0) starShape.moveTo(sx, sy);
+        else starShape.lineTo(sx, sy);
+      }
+      starShape.closePath();
+      const starGeo = new THREE.ExtrudeGeometry(starShape, {
+        depth: 0.14,
+        bevelEnabled: true,
+        bevelThickness: 0.05,
+        bevelSize: 0.04,
+        bevelSegments: 2
+      });
+      starGeo.center();
+      const starTopMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 1.25,
+        roughness: 0.2,
+        metalness: 0.75
+      });
+      this.treeStar = new THREE.Mesh(starGeo, starTopMat);
+      this.treeStar.position.y = 9.52;
+      this.centerTreeGroup.add(this.treeStar);
+
+      const starLight = new THREE.PointLight(0xffd166, 1.8, 14);
+      starLight.position.set(0, 9.6, 0);
+      this.centerTreeGroup.add(starLight);
+
+      // Twinkling Fairy Lights & Baubles around the tree
+      const lightColors = [0xfef08a, 0xef4444, 0x38bdf8, 0xf472b6, 0x4ade80];
+      const bulbGeo = new THREE.SphereGeometry(0.068, 8, 8);
+      const lightCount = this.isMobileDevice ? 68 : 104;
+      for (let i = 0; i < lightCount; i++) {
+        const lt = i / (lightCount - 1);
+        const lu = Math.sqrt(1 - lt * 0.9);
+        const ly = 2.98 + (1 - lu) * 5.95;
+        const lr = 3.85 * lu + 0.07;
+        const la = i * 2.39996 + 0.8;
+        const col = lightColors[i % lightColors.length];
+        const lMat = new THREE.MeshStandardMaterial({
+          color: col,
+          emissive: col,
+          emissiveIntensity: 0.8,
+          roughness: 0.25
+        });
+        const bulb = new THREE.Mesh(bulbGeo, lMat);
+        bulb.position.set(Math.cos(la) * lr, ly, Math.sin(la) * lr);
+        this.centerTreeGroup.add(bulb);
+        this.treeFairyLights.push({ mat: lMat, phase: i * 0.55 });
+      }
+
+      // -------- Attach ALL 238 Real Photos Onto the Christmas Tree --------
       const photos = window.CHRISTMAS_PHOTOS || [];
       const atlasCount = window.CHRISTMAS_ATLAS_COUNT || 4;
       const grid = window.CHRISTMAS_ATLAS_GRID || 8;
@@ -906,29 +1036,34 @@
         );
       }
 
-      const backMat = new THREE.MeshStandardMaterial({
-        color: 0xf6eedb,
-        roughness: 0.6
+      const backMat = new THREE.MeshStandardMaterial({ color: 0xf6eedb, roughness: 0.55 });
+      const pinMat = new THREE.MeshStandardMaterial({
+        color: 0xf4c752,
+        metalness: 0.85,
+        roughness: 0.25
       });
-      const cardFrameGeo = new THREE.BoxGeometry(0.92, 0.96, 0.022);
-      const total = photos.length;
+      const cardFrameGeo = new THREE.BoxGeometry(0.47, 0.5, 0.018);
+      const pinGeo = new THREE.SphereGeometry(0.032, 8, 8);
+      const totalPhotos = photos.length;
+      this.photoPickables = [];
 
       photos.forEach((p, idx) => {
         const card = new THREE.Group();
 
-        // Backing frame
         const frame = new THREE.Mesh(cardFrameGeo, backMat);
         card.add(frame);
 
-        // Front photo quad mapped to exact UV tile in atlas
-        const planeGeo = new THREE.PlaneGeometry(0.84, 0.84);
+        const pin = new THREE.Mesh(pinGeo, pinMat);
+        pin.position.set(0, 0.24, 0.012);
+        card.add(pin);
+
+        const planeGeo = new THREE.PlaneGeometry(0.42, 0.42);
         const u0 = p.col / grid;
         const u1 = (p.col + 1) / grid;
         const v1 = 1 - p.row / grid;
         const v0 = 1 - (p.row + 1) / grid;
 
         const uv = planeGeo.attributes.uv;
-        // PlaneGeometry vertices order: top-left, top-right, bottom-left, bottom-right
         uv.setXY(0, u0, v1);
         uv.setXY(1, u1, v1);
         uv.setXY(2, u0, v0);
@@ -936,46 +1071,88 @@
         uv.needsUpdate = true;
 
         const photoQuad = new THREE.Mesh(planeGeo, this.atlasMaterials[p.atlas]);
-        photoQuad.position.z = 0.013;
+        photoQuad.position.z = 0.011;
         photoQuad.userData.photoIndex = idx;
         card.add(photoQuad);
 
-        // Mirror photo quad on back too so orbiting behind looks great
         const photoBack = new THREE.Mesh(planeGeo, this.atlasMaterials[p.atlas]);
-        photoBack.position.z = -0.013;
+        photoBack.position.z = -0.011;
         photoBack.rotation.y = Math.PI;
         photoBack.userData.photoIndex = idx;
         card.add(photoBack);
 
-        // Target spiral position emerging up & out from open box
-        const t = idx / Math.max(total - 1, 1);
-        const turns = 7.5;
-        const angle = idx * 0.56 + turns * Math.PI * 2 * t * 0.12;
-        const radius = 3.1 + Math.sin(t * Math.PI) * 4.4 + (idx % 5) * 0.42;
-        const height = 1.65 + t * 7.8 + ((idx % 7) - 3) * 0.16;
+        // Area-uniform Fibonacci conical spiral so all 238 photos cover the tree evenly
+        const t = idx / Math.max(totalPhotos - 1, 1);
+        const u = Math.sqrt(1 - t * 0.87);
+        const py = 3.05 + (1 - u) * 5.85;
+        const pr = 3.85 * u + 0.14;
+        const angle = idx * 2.3999632;
 
-        card.userData = {
-          photoIndex: idx,
-          targetPos: new THREE.Vector3(
-            Math.cos(angle) * radius,
-            height,
-            Math.sin(angle) * radius
-          ),
-          baseAngle: angle,
-          radius,
-          height,
-          floatPhase: idx * 0.41,
-          delay: t * 0.48
+        card.position.set(Math.cos(angle) * pr, py, Math.sin(angle) * pr);
+        // Aim slightly upward along the cone normal so cards rest naturally on pine branches
+        card.lookAt(Math.cos(angle) * (pr + 4), py + 2.25, Math.sin(angle) * (pr + 4));
+
+        card.userData = { photoIndex: idx, baseScale: 1 };
+        this.centerTreeGroup.add(card);
+        this.photoMeshes.push(card);
+        this.photoPickables.push(photoQuad, photoBack);
+      });
+
+      // -------- Hang Paper Wish Notes Onto the Christmas Tree --------
+      const wishes = window.CHRISTMAS_WISHES || ["Anh yêu em"];
+      const wishFrameGeo = new THREE.BoxGeometry(0.92, 0.62, 0.024);
+      const wishFaceGeo = new THREE.PlaneGeometry(0.88, 0.58);
+      const stringGeo = new THREE.CylinderGeometry(0.01, 0.01, 0.2, 6);
+      const wishBackMat = new THREE.MeshStandardMaterial({ color: 0xf6e5bf, roughness: 0.65 });
+      this.wishPickables = [];
+
+      wishes.forEach((wishText, idx) => {
+        const noteGrp = new THREE.Group();
+        const tex = this.createWishPaperTexture(wishText, idx);
+        const faceMat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.42,
+          emissive: 0x3f2a0d,
+          emissiveIntensity: 0.18
+        });
+
+        const backing = new THREE.Mesh(wishFrameGeo, wishBackMat);
+        noteGrp.add(backing);
+
+        const front = new THREE.Mesh(wishFaceGeo, faceMat);
+        front.position.z = 0.014;
+        front.userData.wishIndex = idx;
+        noteGrp.add(front);
+
+        const back = new THREE.Mesh(wishFaceGeo, faceMat);
+        back.position.z = -0.014;
+        back.rotation.y = Math.PI;
+        back.userData.wishIndex = idx;
+        noteGrp.add(back);
+
+        const hanger = new THREE.Mesh(stringGeo, garlandMat);
+        hanger.position.y = 0.36;
+        noteGrp.add(hanger);
+
+        // Position featured user wishes toward the front/eye level, others distributed evenly
+        const wt = idx / Math.max(wishes.length - 1, 1);
+        const wu = Math.sqrt(1 - wt * 0.78);
+        const wy = idx === 0 ? 5.3 : 3.35 + (1 - wu) * 4.85;
+        const wr = coneRadiusAt(wy) + 0.42;
+        const wAngle = idx === 0 ? Math.PI / 2 : Math.PI / 2 + idx * 2.3999632 + 0.45;
+
+        noteGrp.position.set(Math.cos(wAngle) * wr, wy, Math.sin(wAngle) * wr);
+        noteGrp.lookAt(Math.cos(wAngle) * (wr + 5), wy + 1.4, Math.sin(wAngle) * (wr + 5));
+
+        noteGrp.userData = {
+          wishIndex: idx,
+          baseRotZ: noteGrp.rotation.z,
+          phase: idx * 0.85
         };
 
-        card.position.set(0, 2.0, 0);
-        card.scale.setScalar(0.001);
-        card.visible = false;
-
-        this.photoSpiralGroup.add(card);
-        this.photoMeshes.push(card);
-        this.photoPickables = this.photoPickables || [];
-        this.photoPickables.push(photoQuad, photoBack);
+        this.centerTreeGroup.add(noteGrp);
+        this.wishMeshes.push(noteGrp);
+        this.wishPickables.push(front, back);
       });
     }
 
@@ -1040,15 +1217,18 @@
         this.lidCrackTarget = 0.34;
         this.spawnBurst(new THREE.Vector3(0, 3.0, 0), 110, [0xfde047, 0xef4444, 0x22c55e, 0xffffff], 1.1);
       } else if (this.stage === 5) {
-        // GRAND BLIND-BAG UNBOXING!
+        // GRAND BLIND-BAG UNBOXING -> CHRISTMAS TREE RISES WITH PHOTOS & WISHES!
         this.boxShake = 0.9;
         this.boxSquash = 0.55;
         this.openProgress = 0.001;
-        this.cameraRevealTimer = 1.6;
-        this.photoMeshes.forEach((m) => (m.visible = true));
+        this.cameraRevealTimer = 1.8;
+        if (this.centerTreeGroup) {
+          this.centerTreeGroup.visible = true;
+          this.centerTreeGroup.scale.setScalar(0.02);
+        }
         this.spawnBurst(
-          new THREE.Vector3(0, 2.9, 0),
-          260,
+          new THREE.Vector3(0, 3.0, 0),
+          280,
           [0xfde047, 0xef4444, 0x22c55e, 0xf472b6, 0x38bdf8, 0xffffff],
           1.45
         );
@@ -1086,15 +1266,12 @@
       this.lidPivot.rotation.set(0, 0, 0);
       this.lidPivot.position.set(0, 2.75, -1.6);
 
-      this.letterGroup.position.set(0, 1.15, 0);
-      this.letterGroup.rotation.set(-Math.PI / 2.4, 0, 0);
-      this.letterGroup.scale.setScalar(1);
-
-      this.photoMeshes.forEach((card) => {
-        card.visible = false;
-        card.position.set(0, 2.0, 0);
-        card.scale.setScalar(0.001);
-      });
+      if (this.centerTreeGroup) {
+        this.centerTreeGroup.visible = false;
+        this.centerTreeGroup.scale.setScalar(0.01);
+        this.centerTreeGroup.position.y = -0.8;
+        this.centerTreeGroup.rotation.y = 0;
+      }
 
       this.applyResponsiveCamera(true);
 
@@ -1125,13 +1302,15 @@
 
     raycastOpenedItems() {
       this.raycaster.setFromCamera(this.pointer, this.camera);
-      // 1. Check 3D Christmas letter card first
-      const letterHits = this.raycaster.intersectObject(this.letterMesh, true);
-      if (letterHits.length > 0) {
-        return { type: "letter" };
+      // 1. Check hanging paper wish notes on the Christmas tree first
+      if (this.wishPickables && this.wishPickables.length > 0) {
+        const wishHits = this.raycaster.intersectObjects(this.wishPickables, false);
+        if (wishHits.length > 0) {
+          return { type: "wish", index: wishHits[0].object.userData.wishIndex };
+        }
       }
-      // 2. Check floating 238 photo cards
-      if (this.photoPickables) {
+      // 2. Check the 238 photos attached on the Christmas tree
+      if (this.photoPickables && this.photoPickables.length > 0) {
         const photoHits = this.raycaster.intersectObjects(this.photoPickables, false);
         if (photoHits.length > 0) {
           return { type: "photo", index: photoHits[0].object.userData.photoIndex };
@@ -1167,11 +1346,11 @@
         if (this.stage < this.maxStages) {
           this.hoveredBox = this.raycastBox();
           this.hoveredCard = null;
-          this.hoveredLetter = false;
+          this.hoveredWish = null;
           this.canvas.classList.toggle("hovering-interactive", this.hoveredBox);
         } else {
           const hit = this.raycastOpenedItems();
-          this.hoveredLetter = hit && hit.type === "letter";
+          this.hoveredWish = hit && hit.type === "wish" ? this.wishMeshes[hit.index] : null;
           this.hoveredCard = hit && hit.type === "photo" ? this.photoMeshes[hit.index] : null;
           this.canvas.classList.toggle("hovering-interactive", Boolean(hit));
         }
@@ -1212,11 +1391,11 @@
             }
           }
         } else {
-          // Box already open -> check clicks on 3D letter or any of the 238 floating photos!
+          // Box already open -> check clicks on hanging wish papers or 238 photos on the tree
           const hit = this.raycastOpenedItems();
           if (hit) {
-            if (hit.type === "letter" && this.cb.onLetterClick) {
-              this.cb.onLetterClick();
+            if (hit.type === "wish" && this.cb.onWishClick) {
+              this.cb.onWishClick(hit.index);
             } else if (hit.type === "photo" && this.cb.onPhotoClick) {
               this.cb.onPhotoClick(hit.index);
             }
@@ -1341,54 +1520,48 @@
       const targetGlow = [0, 0.7, 1.8, 3.8, 6.2, 4.6][this.stage] || 0;
       this.innerGlowLight.intensity += (targetGlow - this.innerGlowLight.intensity) * 0.1;
 
-      // 4. 3D Greeting Paper floats up after Stage 5
-      if (this.stage === 5) {
-        const ease = 1 - Math.pow(1 - this.openProgress, 3);
-        const floatY = 1.15 + ease * 2.55 + Math.sin(t * 2.1) * 0.14;
-        this.letterGroup.position.y = floatY;
-        // Tilt upright and gently face the viewer's azimuth angle
-        const camAzimuth = Math.atan2(this.camera.position.x, this.camera.position.z);
-        this.letterGroup.rotation.x = -Math.PI / 2.4 + ease * (Math.PI / 2.4 - 0.1);
-        this.letterGroup.rotation.y = camAzimuth * ease + Math.sin(t * 0.9) * 0.12;
-        const lScale = this.hoveredLetter ? 1.12 : 1.0;
-        this.letterGroup.scale.lerp(new THREE.Vector3(lScale, lScale, lScale), 0.15);
+      // 4. Emerging 3D Christmas Tree, 238 Attached Photos & Hanging Wish Papers
+      if (this.stage === 5 && this.centerTreeGroup) {
+        const treeEase = 1 - Math.pow(1 - this.openProgress, 3);
+        const s = Math.max(0.01, treeEase);
+        this.centerTreeGroup.scale.setScalar(s);
+        this.centerTreeGroup.position.y = (1 - treeEase) * -0.8;
+        this.centerTreeGroup.rotation.y += dt * 0.1;
 
-        // Smooth one-shot camera framing pullback so the full 238-photo vortex is visible
+        if (this.treeStar) {
+          this.treeStar.rotation.y = t * 1.1;
+        }
+
+        for (let i = 0; i < this.treeFairyLights.length; i++) {
+          const fl = this.treeFairyLights[i];
+          fl.mat.emissiveIntensity = 0.45 + 0.65 * Math.sin(t * 3.4 + fl.phase);
+        }
+
+        for (let i = 0; i < this.photoMeshes.length; i++) {
+          const card = this.photoMeshes[i];
+          const targetS = this.hoveredCard === card ? 1.32 : 1.0;
+          card.scale.lerp(new THREE.Vector3(targetS, targetS, targetS), 0.18);
+        }
+
+        for (let i = 0; i < this.wishMeshes.length; i++) {
+          const note = this.wishMeshes[i];
+          const ud = note.userData;
+          note.rotation.z = ud.baseRotZ + Math.sin(t * 2.1 + ud.phase) * 0.055;
+          const targetS = this.hoveredWish === note ? 1.26 : 1.0;
+          note.scale.lerp(new THREE.Vector3(targetS, targetS, targetS), 0.18);
+        }
+
+        // Smooth one-shot camera framing pullback so the full Christmas tree & box fit nicely
         if (this.cameraRevealTimer > 0) {
           this.cameraRevealTimer = Math.max(0, this.cameraRevealTimer - dt);
-          const targetY = this.isPortrait ? 3.1 : 3.3;
-          const idealDist = this.isPortrait ? 21.5 : 16.5;
+          const targetY = this.isPortrait ? 4.3 : 4.7;
+          const idealDist = this.isPortrait ? 23.8 : 18.2;
           this.controls.target.lerp(new THREE.Vector3(0, targetY, 0), dt * 2.2);
           const curDist = this.camera.position.distanceTo(this.controls.target);
           if (curDist < idealDist) {
             const dir = this.camera.position.clone().sub(this.controls.target).normalize();
-            this.camera.position.addScaledVector(dir, dt * (this.isPortrait ? 5.2 : 4.2));
+            this.camera.position.addScaledVector(dir, dt * (this.isPortrait ? 5.6 : 4.5));
           }
-        }
-      }
-
-      // 5. 238 Photos Spiral Vortex Emergence & Orbit
-      if (this.stage === 5) {
-        this.photoSpiralGroup.rotation.y = t * 0.095;
-        for (let i = 0; i < this.photoMeshes.length; i++) {
-          const card = this.photoMeshes[i];
-          const ud = card.userData;
-          const localP = Math.max(0, Math.min(1, (this.openProgress - ud.delay * 0.65) / 0.55));
-          const ease = 1 - Math.pow(1 - localP, 3);
-
-          const bob = Math.sin(t * 1.4 + ud.floatPhase) * 0.14 * ease;
-          card.position.set(
-            ud.targetPos.x * ease,
-            2.0 + (ud.targetPos.y - 2.0) * ease + bob,
-            ud.targetPos.z * ease
-          );
-
-          const isHover = this.hoveredCard === card;
-          const targetS = (isHover ? 1.32 : 1.0) * ease;
-          card.scale.setScalar(Math.max(0.001, targetS));
-
-          // Face outward from center with slight tilt
-          card.lookAt(card.position.x * 2, card.position.y + 0.3, card.position.z * 2);
         }
       }
 

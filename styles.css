@@ -606,11 +606,15 @@ body {
 }
 
 .letter-actions {
-  margin-top: 22px;
+  margin-top: 20px;
   display: flex;
   gap: 10px;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+.letter-sub-actions {
+  margin-top: 10px;
 }
 
 .letter-cta,
@@ -1009,13 +1013,19 @@ body {
   }
 
   .letter-actions {
-    flex-direction: column;
+    gap: 8px;
   }
 
   .letter-cta,
   .letter-secondary {
-    width: 100%;
-    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    min-height: 42px;
+  }
+
+  .letter-sub-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .polaroid-stage {
