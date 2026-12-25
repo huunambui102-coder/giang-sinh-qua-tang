@@ -31,6 +31,8 @@
       this.burstParticles = [];
       this.ornamentGlows = [];
       this.treeFairyLights = [];
+      this.treeMagicDust = null;
+      this.starHaloSprite = null;
 
       // Tap / double-click tracking
       this.pointerDownPos = null;
@@ -253,6 +255,96 @@
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
       return tex;
+    }
+
+    createPineNeedleTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0, "#08331e");
+      grad.addColorStop(0.55, "#0f5232");
+      grad.addColorStop(0.88, "#166b41");
+      grad.addColorStop(1, "#dbeafe");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Feathery evergreen pine needle strokes
+      for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 485;
+        const len = 10 + Math.random() * 18;
+        const ang = Math.PI / 2 + (Math.random() - 0.5) * 0.85;
+        const shade = Math.random();
+        if (shade < 0.35) ctx.strokeStyle = "rgba(6, 40, 22, 0.72)";
+        else if (shade < 0.8) ctx.strokeStyle = "rgba(25, 118, 69, 0.65)";
+        else ctx.strokeStyle = "rgba(74, 168, 110, 0.45)";
+        ctx.lineWidth = 1.2 + Math.random() * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+        ctx.stroke();
+      }
+
+      // Delicate frosted snow highlights along branch tips (bottom edge of UV)
+      for (let i = 0; i < 380; i++) {
+        const x = Math.random() * 512;
+        const y = 445 + Math.random() * 65;
+        const r = 1.5 + Math.random() * 5;
+        ctx.fillStyle = `rgba(241, 247, 255, ${0.25 + Math.random() * 0.55})`;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.repeat.set(3, 1);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    createStarburstTexture() {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+      g.addColorStop(0, "rgba(255, 251, 220, 1)");
+      g.addColorStop(0.22, "rgba(253, 224, 100, 0.85)");
+      g.addColorStop(0.55, "rgba(245, 158, 11, 0.28)");
+      g.addColorStop(1, "rgba(245, 158, 11, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    createFlutedPineTierGeo(radius, height, lobes = 10, phase = 0) {
+      const geo = new THREE.ConeGeometry(radius, height, 40, 5, false);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        const vNorm = Math.max(0, Math.min(1, (height * 0.5 - y) / height));
+        if (vNorm > 0.05) {
+          const theta = Math.atan2(z, x);
+          const scalloped =
+            1 +
+            0.13 * Math.cos(theta * lobes + phase) +
+            0.05 * Math.sin(theta * (lobes * 2) - phase * 1.3);
+          const radialScale = 1 + vNorm * (scalloped - 1);
+          pos.setX(i, x * radialScale);
+          pos.setZ(i, z * radialScale);
+          const droop = vNorm * vNorm * 0.19 * (0.5 + 0.5 * Math.cos(theta * lobes + phase));
+          pos.setY(i, y - droop);
+        }
+      }
+      geo.computeVertexNormals();
+      return geo;
     }
 
     createWishPaperTexture(text, index) {
@@ -889,80 +981,136 @@
       this.centerTreeGroup.scale.setScalar(0.01);
       this.scene.add(this.centerTreeGroup);
 
-      // Trunk rooted inside the opened gift box
+      // Trunk rooted inside the opened gift box + lush snowy collar around box opening
       const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 3.2, 12), trunkMat);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 3.3, 14), trunkMat);
       trunk.position.y = 1.7;
       trunk.castShadow = true;
       this.centerTreeGroup.add(trunk);
 
-      // Lush evergreen cone tiers starting cleanly above box rim (y = 2.85)
-      const pineMat = new THREE.MeshStandardMaterial({ color: 0x115e35, roughness: 0.78 });
-      const pineLightMat = new THREE.MeshStandardMaterial({ color: 0x157342, roughness: 0.74 });
-      const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
+      const collarMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.72 });
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.28, 10, 24), collarMat);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = 2.68;
+      this.centerTreeGroup.add(collar);
+
+      // Lush textured & fluted evergreen bough tiers (8 full overlapping tiers)
+      const pineTex = this.createPineNeedleTexture();
+      const pineMatA = new THREE.MeshStandardMaterial({
+        map: pineTex,
+        color: 0xffffff,
+        roughness: 0.76,
+        metalness: 0.04
+      });
+      const pineMatB = new THREE.MeshStandardMaterial({
+        map: pineTex,
+        color: 0xdff7e8,
+        roughness: 0.72,
+        metalness: 0.04
+      });
 
       const tiers = [
-        { r: 3.85, h: 2.0, y: 3.85 },
-        { r: 3.25, h: 1.85, y: 4.85 },
-        { r: 2.66, h: 1.7, y: 5.8 },
-        { r: 2.08, h: 1.5, y: 6.7 },
-        { r: 1.5, h: 1.35, y: 7.55 },
-        { r: 0.95, h: 1.4, y: 8.4 }
+        { r: 4.1, h: 1.75, y: 3.65, lobes: 13, phase: 0.1 },
+        { r: 3.62, h: 1.65, y: 4.42, lobes: 12, phase: 0.7 },
+        { r: 3.15, h: 1.55, y: 5.18, lobes: 11, phase: 1.3 },
+        { r: 2.68, h: 1.48, y: 5.92, lobes: 10, phase: 1.9 },
+        { r: 2.22, h: 1.4, y: 6.64, lobes: 9, phase: 2.5 },
+        { r: 1.76, h: 1.3, y: 7.34, lobes: 8, phase: 0.4 },
+        { r: 1.32, h: 1.22, y: 8.02, lobes: 7, phase: 1.1 },
+        { r: 0.88, h: 1.35, y: 8.75, lobes: 6, phase: 1.7 }
       ];
 
       tiers.forEach((tier, idx) => {
-        const cone = new THREE.Mesh(
-          new THREE.ConeGeometry(tier.r, tier.h, 24),
-          idx % 2 === 0 ? pineMat : pineLightMat
-        );
+        const geo = this.createFlutedPineTierGeo(tier.r, tier.h, tier.lobes, tier.phase);
+        const cone = new THREE.Mesh(geo, idx % 2 === 0 ? pineMatA : pineMatB);
         cone.position.y = tier.y;
         cone.castShadow = true;
         cone.receiveShadow = true;
         this.centerTreeGroup.add(cone);
-
-        const snow = new THREE.Mesh(
-          new THREE.ConeGeometry(tier.r * 0.56, tier.h * 0.32, 24),
-          snowCapMat
-        );
-        snow.position.y = tier.y + tier.h * 0.35;
-        this.centerTreeGroup.add(snow);
       });
 
-      // Conical helper matching the outer pine silhouette (y in [2.9, 9.1])
+      // Outer envelope matching sculpted pine tiers (y in [2.85, 9.35])
       const coneRadiusAt = (y) => {
-        const u = Math.max(0.06, 1 - (y - 2.85) / 6.25);
-        return 3.85 * u;
+        const u = Math.max(0.06, 1 - (y - 2.8) / 6.55);
+        return 4.12 * u;
       };
 
-      // Golden spiral tinsel garland wrapping the tree
+      // Garland 1: Champagne-gold metallic ribbon spiral
       const garlandPts = [];
-      const garlandSteps = 90;
+      const garlandSteps = 120;
       for (let i = 0; i <= garlandSteps; i++) {
         const gt = i / garlandSteps;
-        const gy = 3.0 + gt * 5.85;
-        const gr = coneRadiusAt(gy) + 0.08;
-        const ga = gt * Math.PI * 2 * 5.5;
+        const gy = 2.95 + gt * 6.05;
+        const gr = coneRadiusAt(gy) + 0.14;
+        const ga = gt * Math.PI * 2 * 6.0;
         garlandPts.push(new THREE.Vector3(Math.cos(ga) * gr, gy, Math.sin(ga) * gr));
       }
       const garlandCurve = new THREE.CatmullRomCurve3(garlandPts);
       const garlandMat = new THREE.MeshStandardMaterial({
-        color: 0xf4c752,
-        emissive: 0x78350f,
-        emissiveIntensity: 0.35,
-        roughness: 0.28,
-        metalness: 0.85
+        color: 0xfde047,
+        emissive: 0x92400e,
+        emissiveIntensity: 0.42,
+        roughness: 0.22,
+        metalness: 0.88
       });
       const garland = new THREE.Mesh(
-        new THREE.TubeGeometry(garlandCurve, 100, 0.045, 7, false),
+        new THREE.TubeGeometry(garlandCurve, 130, 0.048, 8, false),
         garlandMat
       );
       this.centerTreeGroup.add(garland);
 
-      // Glowing 3D Golden Star Topper
+      // Garland 2: Festive ruby & gold pearl bead garland offset by half turn
+      const pearlGeo = new THREE.SphereGeometry(0.075, 10, 10);
+      const rubyMat = new THREE.MeshStandardMaterial({
+        color: 0xe11d48,
+        emissive: 0x881337,
+        emissiveIntensity: 0.35,
+        roughness: 0.18,
+        metalness: 0.72
+      });
+      const goldPearlMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0x854d0e,
+        emissiveIntensity: 0.35,
+        roughness: 0.16,
+        metalness: 0.88
+      });
+      const beadCount = this.isMobileDevice ? 46 : 64;
+      for (let i = 0; i < beadCount; i++) {
+        const bt = i / (beadCount - 1);
+        const by = 3.02 + bt * 5.9;
+        const br = coneRadiusAt(by) + 0.16;
+        const ba = bt * Math.PI * 2 * 6.0 + Math.PI;
+        const bead = new THREE.Mesh(pearlGeo, i % 2 === 0 ? rubyMat : goldPearlMat);
+        bead.position.set(Math.cos(ba) * br, by, Math.sin(ba) * br);
+        this.centerTreeGroup.add(bead);
+      }
+
+      // Shiny metallic baubles hanging around branch tips
+      const baubleGeo = new THREE.SphereGeometry(0.145, 14, 14);
+      const baublePalette = [
+        new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.85, roughness: 0.15, emissive: 0x7f1d1d, emissiveIntensity: 0.25 }),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.14, emissive: 0x78350f, emissiveIntensity: 0.25 }),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.82, roughness: 0.16, emissive: 0x0c4a6e, emissiveIntensity: 0.25 }),
+        new THREE.MeshStandardMaterial({ color: 0xf472b6, metalness: 0.82, roughness: 0.16, emissive: 0x831843, emissiveIntensity: 0.25 })
+      ];
+      const baubleCount = this.isMobileDevice ? 24 : 34;
+      for (let i = 0; i < baubleCount; i++) {
+        const bt = i / (baubleCount - 1);
+        const bu = Math.sqrt(1 - bt * 0.86);
+        const by = 3.12 + (1 - bu) * 5.65;
+        const br = coneRadiusAt(by) + 0.22;
+        const ba = i * 2.39996 + 1.15;
+        const bauble = new THREE.Mesh(baubleGeo, baublePalette[i % baublePalette.length]);
+        bauble.position.set(Math.cos(ba) * br, by, Math.sin(ba) * br);
+        this.centerTreeGroup.add(bauble);
+      }
+
+      // Multi-layered 3D Glowing Bethlehem Star Topper + Additive Starburst Halo
       const starShape = new THREE.Shape();
       const spikes = 5;
       for (let i = 0; i < spikes * 2; i++) {
-        const r = i % 2 === 0 ? 0.56 : 0.24;
+        const r = i % 2 === 0 ? 0.62 : 0.26;
         const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
         const sx = Math.cos(a) * r;
         const sy = Math.sin(a) * r;
@@ -971,7 +1119,7 @@
       }
       starShape.closePath();
       const starGeo = new THREE.ExtrudeGeometry(starShape, {
-        depth: 0.14,
+        depth: 0.12,
         bevelEnabled: true,
         bevelThickness: 0.05,
         bevelSize: 0.04,
@@ -979,42 +1127,117 @@
       });
       starGeo.center();
       const starTopMat = new THREE.MeshStandardMaterial({
-        color: 0xfef08a,
+        color: 0xfef9c3,
         emissive: 0xf59e0b,
-        emissiveIntensity: 1.25,
-        roughness: 0.2,
-        metalness: 0.75
+        emissiveIntensity: 1.5,
+        roughness: 0.15,
+        metalness: 0.8
       });
-      this.treeStar = new THREE.Mesh(starGeo, starTopMat);
-      this.treeStar.position.y = 9.52;
+      this.treeStar = new THREE.Group();
+      this.treeStar.position.y = 9.72;
+      const starA = new THREE.Mesh(starGeo, starTopMat);
+      const starB = new THREE.Mesh(starGeo, starTopMat);
+      starB.rotation.y = Math.PI / 2;
+      const starCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), starTopMat);
+      this.treeStar.add(starA, starB, starCore);
+
+      const starburstTex = this.createStarburstTexture();
+      const haloMat = new THREE.SpriteMaterial({
+        map: starburstTex,
+        color: 0xfde68a,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      this.starHaloSprite = new THREE.Sprite(haloMat);
+      this.starHaloSprite.scale.set(2.8, 2.8, 1);
+      this.treeStar.add(this.starHaloSprite);
       this.centerTreeGroup.add(this.treeStar);
 
-      const starLight = new THREE.PointLight(0xffd166, 1.8, 14);
-      starLight.position.set(0, 9.6, 0);
+      const starLight = new THREE.PointLight(0xffd166, 2.4, 16);
+      starLight.position.set(0, 9.75, 0);
       this.centerTreeGroup.add(starLight);
 
-      // Twinkling Fairy Lights & Baubles around the tree
-      const lightColors = [0xfef08a, 0xef4444, 0x38bdf8, 0xf472b6, 0x4ade80];
-      const bulbGeo = new THREE.SphereGeometry(0.068, 8, 8);
-      const lightCount = this.isMobileDevice ? 68 : 104;
+      // Warm Twinkling Fairy Lights + Soft Additive Glow Halos
+      const lightColors = [0xfef08a, 0xffd166, 0xff6b6b, 0x7dd3fc, 0xf9a8d4];
+      const bulbGeo = new THREE.SphereGeometry(0.062, 8, 8);
+      const lightCount = this.isMobileDevice ? 80 : 124;
+      const haloPositions = new Float32Array(lightCount * 3);
+      const haloColors = new Float32Array(lightCount * 3);
+
       for (let i = 0; i < lightCount; i++) {
         const lt = i / (lightCount - 1);
         const lu = Math.sqrt(1 - lt * 0.9);
-        const ly = 2.98 + (1 - lu) * 5.95;
-        const lr = 3.85 * lu + 0.07;
+        const ly = 2.98 + (1 - lu) * 6.08;
+        const lr = coneRadiusAt(ly) + 0.18;
         const la = i * 2.39996 + 0.8;
-        const col = lightColors[i % lightColors.length];
+        const colHex = lightColors[i % lightColors.length];
         const lMat = new THREE.MeshStandardMaterial({
-          color: col,
-          emissive: col,
-          emissiveIntensity: 0.8,
-          roughness: 0.25
+          color: colHex,
+          emissive: colHex,
+          emissiveIntensity: 1.0,
+          roughness: 0.2
         });
         const bulb = new THREE.Mesh(bulbGeo, lMat);
-        bulb.position.set(Math.cos(la) * lr, ly, Math.sin(la) * lr);
+        const bx = Math.cos(la) * lr;
+        const bz = Math.sin(la) * lr;
+        bulb.position.set(bx, ly, bz);
         this.centerTreeGroup.add(bulb);
         this.treeFairyLights.push({ mat: lMat, phase: i * 0.55 });
+
+        haloPositions[i * 3] = bx;
+        haloPositions[i * 3 + 1] = ly;
+        haloPositions[i * 3 + 2] = bz;
+        const cObj = new THREE.Color(colHex);
+        haloColors[i * 3] = cObj.r;
+        haloColors[i * 3 + 1] = cObj.g;
+        haloColors[i * 3 + 2] = cObj.b;
       }
+
+      const fairyHaloGeo = new THREE.BufferGeometry();
+      fairyHaloGeo.setAttribute("position", new THREE.BufferAttribute(haloPositions, 3));
+      fairyHaloGeo.setAttribute("color", new THREE.BufferAttribute(haloColors, 3));
+      const fairyHaloMat = new THREE.PointsMaterial({
+        size: 0.52,
+        map: starburstTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      this.centerTreeGroup.add(new THREE.Points(fairyHaloGeo, fairyHaloMat));
+
+      // Rising Golden Magic Stardust Aura around the tree
+      const dustCount = this.isMobileDevice ? 70 : 120;
+      const dustPos = new Float32Array(dustCount * 3);
+      const dustSpeeds = new Float32Array(dustCount);
+      for (let i = 0; i < dustCount; i++) {
+        const dy = 2.6 + Math.random() * 7.4;
+        const dr = coneRadiusAt(dy) + 0.4 + Math.random() * 1.1;
+        const da = Math.random() * Math.PI * 2;
+        dustPos[i * 3] = Math.cos(da) * dr;
+        dustPos[i * 3 + 1] = dy;
+        dustPos[i * 3 + 2] = Math.sin(da) * dr;
+        dustSpeeds[i] = 0.35 + Math.random() * 0.65;
+      }
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+      this.treeMagicDust = new THREE.Points(
+        dustGeo,
+        new THREE.PointsMaterial({
+          color: 0xfde68a,
+          size: 0.24,
+          map: starburstTex,
+          transparent: true,
+          opacity: 0.8,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      this.treeMagicDust.userData.speeds = dustSpeeds;
+      this.centerTreeGroup.add(this.treeMagicDust);
 
       // -------- Attach ALL 238 Real Photos Onto the Christmas Tree --------
       const photos = window.CHRISTMAS_PHOTOS || [];
@@ -1043,7 +1266,7 @@
         roughness: 0.25
       });
       const cardFrameGeo = new THREE.BoxGeometry(0.47, 0.5, 0.018);
-      const pinGeo = new THREE.SphereGeometry(0.032, 8, 8);
+      const pinGeo = new THREE.SphereGeometry(0.035, 8, 8);
       const totalPhotos = photos.length;
       this.photoPickables = [];
 
@@ -1081,16 +1304,15 @@
         photoBack.userData.photoIndex = idx;
         card.add(photoBack);
 
-        // Area-uniform Fibonacci conical spiral so all 238 photos cover the tree evenly
+        // Area-uniform Fibonacci conical spiral aligned with scalloped tree surface
         const t = idx / Math.max(totalPhotos - 1, 1);
         const u = Math.sqrt(1 - t * 0.87);
-        const py = 3.05 + (1 - u) * 5.85;
-        const pr = 3.85 * u + 0.14;
+        const py = 3.05 + (1 - u) * 6.0;
+        const pr = coneRadiusAt(py) + 0.26;
         const angle = idx * 2.3999632;
 
         card.position.set(Math.cos(angle) * pr, py, Math.sin(angle) * pr);
-        // Aim slightly upward along the cone normal so cards rest naturally on pine branches
-        card.lookAt(Math.cos(angle) * (pr + 4), py + 2.25, Math.sin(angle) * (pr + 4));
+        card.lookAt(Math.cos(angle) * (pr + 4), py + 2.1, Math.sin(angle) * (pr + 4));
 
         card.userData = { photoIndex: idx, baseScale: 1 };
         this.centerTreeGroup.add(card);
@@ -1100,9 +1322,9 @@
 
       // -------- Hang Paper Wish Notes Onto the Christmas Tree --------
       const wishes = window.CHRISTMAS_WISHES || ["Anh yêu em"];
-      const wishFrameGeo = new THREE.BoxGeometry(0.92, 0.62, 0.024);
-      const wishFaceGeo = new THREE.PlaneGeometry(0.88, 0.58);
-      const stringGeo = new THREE.CylinderGeometry(0.01, 0.01, 0.2, 6);
+      const wishFrameGeo = new THREE.BoxGeometry(0.94, 0.63, 0.024);
+      const wishFaceGeo = new THREE.PlaneGeometry(0.9, 0.59);
+      const stringGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.22, 6);
       const wishBackMat = new THREE.MeshStandardMaterial({ color: 0xf6e5bf, roughness: 0.65 });
       this.wishPickables = [];
 
@@ -1111,9 +1333,9 @@
         const tex = this.createWishPaperTexture(wishText, idx);
         const faceMat = new THREE.MeshStandardMaterial({
           map: tex,
-          roughness: 0.42,
-          emissive: 0x3f2a0d,
-          emissiveIntensity: 0.18
+          roughness: 0.4,
+          emissive: 0x5c3a12,
+          emissiveIntensity: 0.22
         });
 
         const backing = new THREE.Mesh(wishFrameGeo, wishBackMat);
@@ -1131,18 +1353,17 @@
         noteGrp.add(back);
 
         const hanger = new THREE.Mesh(stringGeo, garlandMat);
-        hanger.position.y = 0.36;
+        hanger.position.y = 0.37;
         noteGrp.add(hanger);
 
-        // Position featured user wishes toward the front/eye level, others distributed evenly
         const wt = idx / Math.max(wishes.length - 1, 1);
         const wu = Math.sqrt(1 - wt * 0.78);
-        const wy = idx === 0 ? 5.3 : 3.35 + (1 - wu) * 4.85;
-        const wr = coneRadiusAt(wy) + 0.42;
+        const wy = idx === 0 ? 5.3 : 3.35 + (1 - wu) * 4.95;
+        const wr = coneRadiusAt(wy) + 0.52;
         const wAngle = idx === 0 ? Math.PI / 2 : Math.PI / 2 + idx * 2.3999632 + 0.45;
 
         noteGrp.position.set(Math.cos(wAngle) * wr, wy, Math.sin(wAngle) * wr);
-        noteGrp.lookAt(Math.cos(wAngle) * (wr + 5), wy + 1.4, Math.sin(wAngle) * (wr + 5));
+        noteGrp.lookAt(Math.cos(wAngle) * (wr + 5), wy + 1.35, Math.sin(wAngle) * (wr + 5));
 
         noteGrp.userData = {
           wishIndex: idx,
@@ -1529,12 +1750,27 @@
         this.centerTreeGroup.rotation.y += dt * 0.1;
 
         if (this.treeStar) {
-          this.treeStar.rotation.y = t * 1.1;
+          this.treeStar.rotation.y = t * 0.9;
+        }
+        if (this.starHaloSprite) {
+          const haloScale = 2.6 + 0.45 * Math.sin(t * 2.8);
+          this.starHaloSprite.scale.set(haloScale, haloScale, 1);
+        }
+
+        if (this.treeMagicDust) {
+          const dp = this.treeMagicDust.geometry.attributes.position;
+          const ds = this.treeMagicDust.userData.speeds;
+          for (let i = 0; i < dp.count; i++) {
+            let y = dp.getY(i) + ds[i] * dt;
+            if (y > 10.1) y = 2.7;
+            dp.setY(i, y);
+          }
+          dp.needsUpdate = true;
         }
 
         for (let i = 0; i < this.treeFairyLights.length; i++) {
           const fl = this.treeFairyLights[i];
-          fl.mat.emissiveIntensity = 0.45 + 0.65 * Math.sin(t * 3.4 + fl.phase);
+          fl.mat.emissiveIntensity = 0.55 + 0.75 * Math.sin(t * 3.4 + fl.phase);
         }
 
         for (let i = 0; i < this.photoMeshes.length; i++) {
