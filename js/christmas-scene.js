@@ -33,7 +33,11 @@
       // Tap / double-click tracking
       this.pointerDownPos = null;
       this.lastTapTime = 0;
+      this.lastTapScreenPos = null;
       this.lastDoubleFireTime = 0;
+      this.isMobileDevice =
+        window.innerWidth <= 768 || (navigator.maxTouchPoints || 0) > 0;
+      this.isPortrait = window.innerWidth / Math.max(window.innerHeight, 1) < 0.85;
 
       this.initThree();
       this.buildSkyAndGround();
@@ -48,14 +52,13 @@
 
     initThree() {
       const w = window.innerWidth;
-      const h = window.innerHeight;
+      const h = Math.max(window.innerHeight, 1);
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x071022);
       this.scene.fog = new THREE.FogExp2(0x071022, 0.021);
 
       this.camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 160);
-      this.camera.position.set(0, 4.6, 11.6);
 
       this.renderer = new THREE.WebGLRenderer({
         canvas: this.canvas,
@@ -63,7 +66,9 @@
         powerPreference: "high-performance"
       });
       this.renderer.setSize(w, h);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, this.isMobileDevice ? 1.75 : 2)
+      );
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.outputEncoding = THREE.sRGBEncoding;
@@ -73,12 +78,14 @@
       this.controls = new THREE.OrbitControls(this.camera, this.canvas);
       this.controls.enableDamping = true;
       this.controls.dampingFactor = 0.06;
-      this.controls.target.set(0, 2.0, 0);
+      this.controls.enablePan = false;
       this.controls.minDistance = 4.6;
-      this.controls.maxDistance = 24;
+      this.controls.maxDistance = 28;
       this.controls.maxPolarAngle = Math.PI * 0.482;
       this.controls.autoRotate = true;
       this.controls.autoRotateSpeed = 0.42;
+
+      this.applyResponsiveCamera(true);
 
       // Lighting
       const hemi = new THREE.HemisphereLight(0x9bc4ff, 0x1a263f, 0.72);
@@ -87,7 +94,8 @@
       const mainDir = new THREE.DirectionalLight(0xfff1d2, 1.38);
       mainDir.position.set(8, 15, 10);
       mainDir.castShadow = true;
-      mainDir.shadow.mapSize.set(2048, 2048);
+      const shadowRes = this.isMobileDevice ? 1024 : 2048;
+      mainDir.shadow.mapSize.set(shadowRes, shadowRes);
       mainDir.shadow.camera.near = 2;
       mainDir.shadow.camera.far = 42;
       const d = 14;
@@ -806,9 +814,10 @@
       this.letterGroup.add(letterMesh);
       this.letterMesh = letterMesh;
 
-      // Invisible slightly padded hitbox around gift box so rapid double-clicks on wobbling lid never miss
+      // Invisible slightly padded hitbox around gift box so rapid double-clicks/taps never miss
+      const hitSize = this.isMobileDevice ? 4.3 : 3.85;
       const hitProxy = new THREE.Mesh(
-        new THREE.BoxGeometry(3.8, 3.8, 3.8),
+        new THREE.BoxGeometry(hitSize, hitSize, hitSize),
         new THREE.MeshBasicMaterial({ visible: false })
       );
       hitProxy.position.set(0, 1.85, 0);
@@ -817,9 +826,37 @@
       this.giftHitTargets = [floor, lidTop, hitProxy, tagCard];
     }
 
+    applyResponsiveCamera(resetPose = false) {
+      const w = window.innerWidth;
+      const h = Math.max(window.innerHeight, 1);
+      const aspect = w / h;
+      this.isPortrait = aspect < 0.85;
+
+      const targetFov = aspect < 0.56 ? 56 : aspect < 0.85 ? 50 : 44;
+      this.camera.fov = targetFov;
+      this.camera.aspect = aspect;
+      this.camera.updateProjectionMatrix();
+
+      if (this.controls) {
+        this.controls.maxDistance = this.isPortrait ? 30 : 24;
+      }
+
+      if (resetPose) {
+        if (this.isPortrait) {
+          const z = aspect < 0.56 ? 15.2 : 13.4;
+          this.camera.position.set(0, 5.0, z);
+          this.controls.target.set(0, 1.55, 0);
+        } else {
+          this.camera.position.set(0, 4.6, 11.6);
+          this.controls.target.set(0, 2.0, 0);
+        }
+        this.controls.update();
+      }
+    }
+
     // ---------- 3D Snowfall Particles ----------
     buildSnowSystem() {
-      const count = 1800;
+      const count = this.isMobileDevice ? 900 : 1800;
       const positions = new Float32Array(count * 3);
       const speeds = new Float32Array(count);
       const phases = new Float32Array(count);
@@ -950,8 +987,9 @@
 
     // ---------- Confetti / Magic Sparkle Bursts ----------
     spawnBurst(origin, count, colors, speedScale = 1) {
+      const actualCount = this.isMobileDevice ? Math.max(24, Math.round(count * 0.65)) : count;
       const geo = new THREE.PlaneGeometry(0.16, 0.16);
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < actualCount; i++) {
         const col = colors[i % colors.length];
         const mat = new THREE.MeshBasicMaterial({
           color: col,
@@ -1064,8 +1102,7 @@
         card.scale.setScalar(0.001);
       });
 
-      this.camera.position.set(0, 4.6, 11.6);
-      this.controls.target.set(0, 2.0, 0);
+      this.applyResponsiveCamera(true);
 
       if (this.cb.onStageChange) {
         this.cb.onStageChange(this.stage, this.maxStages);
@@ -1129,6 +1166,7 @@
       });
 
       this.canvas.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
         this.updatePointerFromEvent(e);
         this.raycaster.setFromCamera(this.pointer, this.camera);
 
@@ -1150,21 +1188,30 @@
         const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
         const elapsed = performance.now() - this.pointerDownPos.time;
         this.pointerDownPos = null;
-        if (dist > 10 || elapsed > 400) return; // was an orbit drag
+        const isTouch = e.pointerType === "touch";
+        const maxDrift = isTouch ? 24 : 10;
+        const maxElapsed = isTouch ? 550 : 400;
+        if (dist > maxDrift || elapsed > maxElapsed) return; // was an orbit drag
 
         this.updatePointerFromEvent(e);
 
         if (this.stage < this.maxStages) {
           if (this.raycastBox()) {
             const now = performance.now();
-            if (now - this.lastTapTime <= 440 && now - this.lastDoubleFireTime > 150) {
+            const doubleWindow = isTouch ? 540 : 440;
+            const nearPrevTap =
+              !this.lastTapScreenPos ||
+              Math.hypot(e.clientX - this.lastTapScreenPos.x, e.clientY - this.lastTapScreenPos.y) < 75;
+            if (now - this.lastTapTime <= doubleWindow && nearPrevTap && now - this.lastDoubleFireTime > 150) {
               // Fast double-tap / double-click completed!
               this.lastDoubleFireTime = now;
               this.lastTapTime = 0;
+              this.lastTapScreenPos = null;
               this.advanceStage();
             } else {
               // First tap pulse hint
               this.lastTapTime = now;
+              this.lastTapScreenPos = { x: e.clientX, y: e.clientY };
               this.boxSquash = Math.max(this.boxSquash, 0.16);
               this.boxShake = Math.max(this.boxShake, 0.2);
               if (this.cb.onFirstTapBox) this.cb.onFirstTapBox(this.stage);
@@ -1190,10 +1237,12 @@
 
       window.addEventListener("resize", () => {
         const w = window.innerWidth;
-        const h = window.innerHeight;
-        this.camera.aspect = w / h;
-        this.camera.updateProjectionMatrix();
+        const h = Math.max(window.innerHeight, 1);
+        this.applyResponsiveCamera(false);
         this.renderer.setSize(w, h);
+        this.renderer.setPixelRatio(
+          Math.min(window.devicePixelRatio || 1, this.isMobileDevice ? 1.75 : 2)
+        );
       });
     }
 
@@ -1313,11 +1362,13 @@
         // Smooth one-shot camera framing pullback so the full 238-photo vortex is visible
         if (this.cameraRevealTimer > 0) {
           this.cameraRevealTimer = Math.max(0, this.cameraRevealTimer - dt);
-          this.controls.target.lerp(new THREE.Vector3(0, 3.3, 0), dt * 2.2);
+          const targetY = this.isPortrait ? 3.1 : 3.3;
+          const idealDist = this.isPortrait ? 21.5 : 16.5;
+          this.controls.target.lerp(new THREE.Vector3(0, targetY, 0), dt * 2.2);
           const curDist = this.camera.position.distanceTo(this.controls.target);
-          if (curDist < 16.5) {
+          if (curDist < idealDist) {
             const dir = this.camera.position.clone().sub(this.controls.target).normalize();
-            this.camera.position.addScaledVector(dir, dt * 4.2);
+            this.camera.position.addScaledVector(dir, dt * (this.isPortrait ? 5.2 : 4.2));
           }
         }
       }

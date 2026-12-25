@@ -119,7 +119,8 @@
 
     initFlakes() {
       this.flakes = [];
-      for (let i = 0; i < 65; i++) {
+      const total = window.innerWidth <= 680 ? 34 : 65;
+      for (let i = 0; i < total; i++) {
         this.flakes.push({
           x: Math.random() * this.w,
           y: Math.random() * this.h,
@@ -184,19 +185,26 @@
   }
 
   function updateMusicUI(track, playing) {
+    const compact = window.innerWidth <= 540;
     if (playing) {
       musicIcon.textContent = "🎶";
-      musicLabel.textContent = track ? track.title : "Đang phát nhạc";
+      let title = track ? track.title : "Đang phát";
+      if (compact && title === "We Wish You a Merry Christmas") {
+        title = "Merry Xmas";
+      }
+      musicLabel.textContent = title;
       btnMusicToggle.classList.add("active");
     } else {
-      musicIcon.textContent = "🔇";
-      musicLabel.textContent = "Bật nhạc Noel";
+      musicIcon.textContent = "🎵";
+      musicLabel.textContent = compact ? "Nhạc" : "Bật nhạc Noel";
       btnMusicToggle.classList.remove("active");
     }
   }
 
   if (audio) {
     audio.onTrackChange = updateMusicUI;
+    updateMusicUI(audio.getCurrentTrack(), audio.isPlaying);
+    window.addEventListener("resize", () => updateMusicUI(audio.getCurrentTrack(), audio.isPlaying));
   }
 
   function updateDiscoveryStats() {
@@ -458,6 +466,38 @@
     openPhoto(0, false);
     toggleSlideshow();
   });
+
+  // Touch swipe left/right inside Photo Lightbox for mobile
+  let swipeStartX = null;
+  let swipeStartY = null;
+  const polaroidStage = photoModal.querySelector(".polaroid-stage");
+  if (polaroidStage) {
+    polaroidStage.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length === 1) {
+          swipeStartX = e.touches[0].clientX;
+          swipeStartY = e.touches[0].clientY;
+        }
+      },
+      { passive: true }
+    );
+    polaroidStage.addEventListener(
+      "touchend",
+      (e) => {
+        if (swipeStartX === null || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const dy = e.changedTouches[0].clientY - swipeStartY;
+        swipeStartX = null;
+        swipeStartY = null;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          stopSlideshow();
+          openPhoto(currentPhotoIdx + (dx < 0 ? 1 : -1), false);
+        }
+      },
+      { passive: true }
+    );
+  }
 
   // Backdrop click to close modals
   [letterModal, photoModal, galleryModal].forEach((backdrop) => {

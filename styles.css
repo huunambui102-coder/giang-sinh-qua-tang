@@ -25,11 +25,14 @@ html,
 body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: radial-gradient(circle at 50% 35%, #16294f 0%, #091328 58%, #040914 100%);
   color: var(--text-main);
   font-family: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
   user-select: none;
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -39,6 +42,7 @@ body {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
   cursor: grab;
   z-index: 1;
 }
@@ -67,13 +71,13 @@ body {
 /* ---------- Top HUD ---------- */
 .top-hud {
   position: fixed;
-  top: 16px;
-  left: 16px;
-  right: 16px;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   z-index: 10;
   pointer-events: none;
 }
@@ -211,10 +215,10 @@ body {
 /* ---------- Bottom Blind-Bag Unboxing HUD ---------- */
 .unbox-hud {
   position: fixed;
-  bottom: 20px;
+  bottom: max(14px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(560px, calc(100vw - 28px));
+  width: min(560px, calc(100vw - 24px));
   z-index: 12;
   pointer-events: none;
 }
@@ -347,7 +351,7 @@ body {
 /* ---------- Post-Open Action Dock ---------- */
 .opened-dock {
   position: fixed;
-  bottom: 20px;
+  bottom: max(14px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -362,7 +366,7 @@ body {
   backdrop-filter: blur(16px);
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
   z-index: 12;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 20px);
   animation: dockIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -857,29 +861,249 @@ body {
 
 @media (max-width: 680px) {
   .top-hud {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .hud-controls {
-    justify-content: center;
+    gap: 8px;
+    align-items: center;
   }
 
   .brand-pill {
+    padding: 7px 11px;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .brand-icon {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .brand-text {
+    min-width: 0;
+  }
+
+  .brand-text h1 {
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-text p {
+    font-size: 0.67rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-controls {
+    gap: 6px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .pill-btn,
+  .pill-icon-btn {
+    padding: 8px 10px;
+    font-size: 0.75rem;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+
+  .pill-icon-btn {
+    padding: 8px 9px;
+  }
+
+  .stage-toast {
+    top: calc(max(12px, env(safe-area-inset-top)) + 60px);
+    padding: 8px 15px;
+    font-size: 0.82rem;
+    width: calc(100vw - 28px);
+  }
+
+  .unbox-card {
+    padding: 11px 13px 10px;
+    border-radius: 18px;
+  }
+
+  .unbox-header {
+    margin-bottom: 5px;
+  }
+
+  .unbox-badge {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+  }
+
+  .unbox-hint-tap {
+    font-size: 0.72rem;
+  }
+
+  .unbox-title {
+    font-size: 0.96rem;
+    margin-bottom: 8px;
+  }
+
+  .progress-track {
+    height: 6px;
+    margin-bottom: 8px;
+  }
+
+  .seal-steps {
+    gap: 4px;
+    margin-bottom: 7px;
+  }
+
+  .seal-step {
+    padding: 5px 2px;
+    border-radius: 10px;
+  }
+
+  .seal-step span {
+    font-size: 0.9rem;
+  }
+
+  .seal-step small {
+    font-size: 0.62rem;
+  }
+
+  .unbox-sub {
+    font-size: 0.69rem;
+  }
+
+  .opened-dock {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: calc(100vw - 20px);
+    gap: 8px;
+    padding: 10px;
+    border-radius: 20px;
+  }
+
+  .opened-dock .dock-btn {
     justify-content: center;
+    padding: 10px 8px;
+    font-size: 0.78rem;
+    min-height: 44px;
+    gap: 5px;
+    white-space: nowrap;
   }
 
-  .polaroid-frame {
-    max-width: calc(100vw - 86px);
-  }
-
-  .nav-arrow {
-    width: 36px;
-    height: 36px;
-    font-size: 1.35rem;
+  .modal-backdrop {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
   }
 
   .letter-paper {
-    padding: 36px 22px 26px;
+    padding: 34px 18px 22px;
+    max-height: 86dvh;
+  }
+
+  .letter-body {
+    font-size: 0.94rem;
+    line-height: 1.66;
+  }
+
+  .letter-actions {
+    flex-direction: column;
+  }
+
+  .letter-cta,
+  .letter-secondary {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .polaroid-stage {
+    position: relative;
+  }
+
+  .polaroid-frame {
+    max-width: calc(100vw - 24px);
+    width: 100%;
+    padding: 10px 10px 14px;
+  }
+
+  .polaroid-img-wrap,
+  .polaroid-img-wrap img {
+    max-height: 58dvh;
+  }
+
+  .nav-arrow {
+    position: absolute;
+    top: 46%;
+    transform: translateY(-50%);
+    width: 38px;
+    height: 38px;
+    font-size: 1.4rem;
+    background: rgba(8, 17, 36, 0.72);
+    z-index: 5;
+  }
+
+  .nav-prev {
+    left: 6px;
+  }
+
+  .nav-next {
+    right: 6px;
+  }
+
+  .lightbox-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .lightbox-actions .dock-btn {
+    justify-content: center;
+    padding: 9px 6px;
+    font-size: 0.74rem;
+    min-height: 42px;
+    gap: 4px;
+  }
+
+  .gallery-sheet {
+    height: 88dvh;
+    border-radius: 18px;
+  }
+
+  .gallery-header {
+    padding: 13px 14px;
+  }
+
+  .gallery-header h2 {
+    font-size: 1rem;
+  }
+
+  .gallery-grid {
+    padding: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gallery-item {
+    padding: 4px 4px 20px;
+    border-radius: 8px;
+  }
+
+  .gallery-item span {
+    font-size: 0.62rem;
+    bottom: 4px;
+    left: 5px;
+    right: 5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .brand-text p {
+    display: none;
+  }
+
+  #snow-label {
+    display: none;
+  }
+
+  .seal-step small {
+    font-size: 0.57rem;
   }
 }
